@@ -1,0 +1,24 @@
+{
+  "raw_total": 27473,
+  "raw_gsm8k_train": 7473,
+  "raw_metamath_math": 10000,
+  "raw_metamath_gsm": 10000,
+  "benchmark_decontam_pool": {
+    "gsm8k_test": 1319,
+    "math500_test": 500
+  },
+  "dropped_rule_clean": 59,
+  "dropped_answer_invalid": 0,
+  "dropped_contaminated": 15,
+  "dropped_exact_dup": 6097,
+  "dropped_minhash_dup": 470,
+  "cleaned_total": 20832,
+  "splits": {
+    "sft_train": 6000,
+    "sft_train_hard_ratio": 0.3183,
+    "sft_val": 300,
+    "rl_prompts": 1600,
+    "rl_prompts_hard_ratio": 0.6,
+    "avg_reasoning_chars": 430.2
+  }
+}

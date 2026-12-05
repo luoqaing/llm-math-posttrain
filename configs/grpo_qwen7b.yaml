@@ -1,0 +1,32 @@
+model_name: checkpoints/qwen7b_sft_merged
+train_file: data/rl_prompts.jsonl
+output_dir: checkpoints/qwen7b_grpo_lora
+
+# QLoRA settings
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+
+# GRPO Verifiable-Reward RL hyperparameters (RTX 4090 24GB)
+max_steps: 80
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+num_generations: 4
+max_prompt_length: 384
+max_completion_length: 512
+learning_rate: 1.5e-5
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+beta: 0.04
+temperature: 0.8
+logging_steps: 5
+save_steps: 40
+seed: 42

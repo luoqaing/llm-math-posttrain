@@ -1,0 +1,10 @@
+{
+  "source_model": "checkpoints/qwen7b_sft_merged",
+  "quantized_model": "checkpoints/qwen7b_best_awq4",
+  "method": "AWQ W4A16_ASYM (llmcompressor, compressed-tensors)",
+  "num_calib_samples": 128,
+  "quantization_time_sec": 280.73,
+  "bf16_disk_gb": 14.2,
+  "awq_4bit_disk_gb": 5.2,
+  "disk_compression_ratio": 2.73
+}

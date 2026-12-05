@@ -1,0 +1,42 @@
+{
+  "tag": "base",
+  "model_path": "models/Qwen2.5-7B",
+  "dtype": "bfloat16",
+  "quantization": null,
+  "benchmarks": {
+    "gsm8k": {
+      "dataset": "gsm8k",
+      "num_samples": 1319,
+      "correct": 996,
+      "accuracy": 0.7551,
+      "accuracy_pct": 75.51,
+      "format_adherence_pct": 99.39,
+      "avg_output_tokens": 167.8,
+      "elapsed_sec": 52.37,
+      "throughput_tok_s": 4227.0,
+      "error_breakdown": {
+        "wrong_answer": 322,
+        "truncated": 1,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/base_gsm8k_badcases.jsonl"
+    },
+    "math500": {
+      "dataset": "math500",
+      "num_samples": 500,
+      "correct": 233,
+      "accuracy": 0.466,
+      "accuracy_pct": 46.6,
+      "format_adherence_pct": 87.2,
+      "avg_output_tokens": 350.5,
+      "elapsed_sec": 46.68,
+      "throughput_tok_s": 3754.0,
+      "error_breakdown": {
+        "wrong_answer": 210,
+        "truncated": 57,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/base_math500_badcases.jsonl"
+    }
+  }
+}

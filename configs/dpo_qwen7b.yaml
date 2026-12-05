@@ -1,0 +1,31 @@
+model_name: checkpoints/qwen7b_sft_merged
+train_file: data/dpo_train.jsonl
+output_dir: checkpoints/qwen7b_dpo_lora
+
+# QLoRA settings (ref_model=None reuses disabled LoRA adapter -> zero extra VRAM)
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+
+# On-Policy DPO hyperparameters
+beta: 0.1
+num_train_epochs: 1
+max_steps: -1
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+max_prompt_length: 384
+max_length: 1024
+learning_rate: 3.0e-5
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+logging_steps: 5
+save_steps: 100
+seed: 42

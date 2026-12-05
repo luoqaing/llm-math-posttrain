@@ -1,0 +1,10 @@
+{
+  "total_prompts": 1600,
+  "num_samples_per_prompt": 4,
+  "all_correct_skipped": 1029,
+  "pairs_from_self_chosen": 492,
+  "pairs_from_distilled_chosen": 79,
+  "rejected_wrong_answer": 567,
+  "rejected_bad_format": 4,
+  "total_dpo_pairs": 571
+}

@@ -1,0 +1,16 @@
+vllm
+trl
+peft
+bitsandbytes
+accelerate
+datasets
+llmcompressor
+datasketch
+sympy
+matplotlib
+seaborn
+pandas
+aiohttp
+pyyaml
+tqdm
+hf_transfer

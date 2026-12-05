@@ -1,0 +1,201 @@
+"""Generate publication-quality matplotlib charts from real experiment JSON outputs."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+plt.rcParams["axes.unicode_minus"] = False
+plt.style.use("seaborn-v0_8-whitegrid")
+
+RESULTS_DIR = Path("results")
+FIG_DIR = RESULTS_DIR / "figures"
+FIG_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def load_json(path: Path):
+    if not path.exists():
+        return None
+    with path.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def plot_ablation_accuracy():
+    stages = [
+        ("Base\n(Qwen2.5-7B)", RESULTS_DIR / "eval_base.json"),
+        ("+ QLoRA SFT", RESULTS_DIR / "eval_sft.json"),
+        ("+ On-Policy\nDPO", RESULTS_DIR / "eval_dpo.json"),
+        ("+ GRPO\n(RLVR)", RESULTS_DIR / "eval_grpo.json"),
+        ("Best + AWQ\n4-bit", RESULTS_DIR / "eval_awq.json"),
+    ]
+    labels, gsm, math500, fmt = [], [], [], []
+    for label, p in stages:
+        d = load_json(p)
+        if not d:
+            continue
+        labels.append(label)
+        b = d.get("benchmarks", {})
+        gsm.append(b.get("gsm8k", {}).get("accuracy_pct", 0.0))
+        math500.append(b.get("math500", {}).get("accuracy_pct", 0.0))
+        fmt.append(b.get("math500", {}).get("format_adherence_pct", 0.0))
+
+    if not labels:
+        return
+
+    x = np.arange(len(labels))
+    w = 0.26
+    fig, ax = plt.subplots(figsize=(10.5, 5.4), dpi=160)
+    b1 = ax.bar(x - w, gsm, w, label="GSM8K Accuracy (%)", color="#2563EB")
+    b2 = ax.bar(x, math500, w, label="MATH-500 Accuracy (%)", color="#10B981")
+    b3 = ax.bar(x + w, fmt, w, label="MATH-500 Format Adherence (%)", color="#F59E0B", alpha=0.88)
+
+    for bars in (b1, b2, b3):
+        for bar in bars:
+            h = bar.get_height()
+            ax.annotate(
+                f"{h:.1f}%",
+                xy=(bar.get_x() + bar.get_width() / 2, h),
+                xytext=(0, 3),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                fontsize=8.5,
+                fontweight="bold",
+            )
+
+    ax.set_ylabel("Score (%)", fontsize=11)
+    ax.set_title("Post-Training Ablation & AWQ 4-bit Quantization Retention (Qwen2.5-7B)", fontsize=12.5, fontweight="bold", pad=28)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=10)
+    ax.set_ylim(0, 108)
+    ax.legend(frameon=True, loc="upper center", bbox_to_anchor=(0.5, 1.09), ncol=3)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "ablation_accuracy.png")
+    plt.close(fig)
+
+
+def plot_training_curves():
+    sft = load_json(RESULTS_DIR / "sft_history.json")
+    dpo = load_json(RESULTS_DIR / "dpo_history.json")
+    grpo = load_json(RESULTS_DIR / "grpo_history.json")
+
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.2), dpi=160)
+
+    # Panel 1: SFT Loss
+    ax = axes[0]
+    if sft:
+        steps = [x["step"] for x in sft["log_history"] if "loss" in x]
+        losses = [x["loss"] for x in sft["log_history"] if "loss" in x]
+        eval_steps = [x["step"] for x in sft["log_history"] if "eval_loss" in x]
+        eval_losses = [x["eval_loss"] for x in sft["log_history"] if "eval_loss" in x]
+        ax.plot(steps, losses, label="Train Loss", color="#2563EB", lw=2)
+        if eval_steps:
+            ax.plot(eval_steps, eval_losses, label="Val Loss", color="#DC2626", marker="o", lw=1.8)
+    ax.set_title("Stage 1: QLoRA SFT Loss", fontweight="bold")
+    ax.set_xlabel("Step")
+    ax.set_ylabel("Loss")
+    ax.legend()
+
+    # Panel 2: DPO Reward Margin / Loss
+    ax = axes[1]
+    if dpo:
+        steps = [x["step"] for x in dpo["log_history"] if "loss" in x]
+        losses = [x["loss"] for x in dpo["log_history"] if "loss" in x]
+        margins = [x["rewards/margins"] for x in dpo["log_history"] if "rewards/margins" in x]
+        m_steps = [x["step"] for x in dpo["log_history"] if "rewards/margins" in x]
+        ax.plot(steps, losses, label="DPO Loss", color="#7C3AED", lw=2)
+        if m_steps:
+            ax2 = ax.twinx()
+            ax2.plot(m_steps, margins, label="Reward Margin", color="#10B981", lw=2, ls="--")
+            ax2.set_ylabel("Reward Margin", color="#10B981")
+            ax2.legend(loc="lower right")
+    ax.set_title("Stage 2A: On-Policy DPO", fontweight="bold")
+    ax.set_xlabel("Step")
+    ax.set_ylabel("Loss")
+    ax.legend(loc="upper right")
+
+    # Panel 3: GRPO Reward
+    ax = axes[2]
+    if grpo:
+        r_steps, rewards = [], []
+        for x in grpo["log_history"]:
+            r = x.get("reward", x.get("rewards/accuracy_reward_func/mean"))
+            if r is not None:
+                r_steps.append(x["step"])
+                rewards.append(r)
+        if r_steps:
+            ax.plot(r_steps, rewards, label="Mean Reward", color="#EA580C", lw=2)
+    ax.set_title("Stage 2B: GRPO Verifiable Reward", fontweight="bold")
+    ax.set_xlabel("Step")
+    ax.set_ylabel("Reward")
+    ax.legend()
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "training_curves.png")
+    plt.close(fig)
+
+
+def plot_vllm_benchmark():
+    fp16 = load_json(RESULTS_DIR / "bench_vllm_bf16.json")
+    awq = load_json(RESULTS_DIR / "bench_vllm_awq.json")
+    if not fp16 or not awq:
+        return
+
+    c_list = [b["concurrency"] for b in fp16["benchmarks"]]
+    x = np.arange(len(c_list))
+    w = 0.35
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.5), dpi=160)
+
+    # 1. Output Throughput (tok/s)
+    ax = axes[0]
+    t_fp16 = [b["output_tokens_per_sec"] for b in fp16["benchmarks"]]
+    t_awq = [b["output_tokens_per_sec"] for b in awq["benchmarks"]]
+    ax.bar(x - w / 2, t_fp16, w, label="BF16 (vLLM)", color="#3B82F6")
+    ax.bar(x + w / 2, t_awq, w, label="AWQ 4-bit (vLLM)", color="#10B981")
+    ax.set_title("Output Throughput (tokens/s)", fontweight="bold")
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"C={c}" for c in c_list])
+    ax.set_ylabel("Tokens / sec")
+    ax.legend()
+
+    # 2. QPS
+    ax = axes[1]
+    q_fp16 = [b["qps"] for b in fp16["benchmarks"]]
+    q_awq = [b["qps"] for b in awq["benchmarks"]]
+    ax.bar(x - w / 2, q_fp16, w, label="BF16 (vLLM)", color="#3B82F6")
+    ax.bar(x + w / 2, q_awq, w, label="AWQ 4-bit (vLLM)", color="#10B981")
+    ax.set_title("Serving QPS (requests/s)", fontweight="bold")
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"C={c}" for c in c_list])
+    ax.set_ylabel("Req / sec")
+    ax.legend()
+
+    # 3. TTFT p50 (ms)
+    ax = axes[2]
+    l_fp16 = [b["ttft_p50_ms"] for b in fp16["benchmarks"]]
+    l_awq = [b["ttft_p50_ms"] for b in awq["benchmarks"]]
+    ax.plot(c_list, l_fp16, marker="o", lw=2.2, label="BF16 TTFT p50", color="#3B82F6")
+    ax.plot(c_list, l_awq, marker="s", lw=2.2, label="AWQ 4-bit TTFT p50", color="#10B981")
+    ax.set_title("Median Time-to-First-Token (TTFT p50)", fontweight="bold")
+    ax.set_xlabel("Concurrency")
+    ax.set_ylabel("Latency (ms)")
+    ax.legend()
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "vllm_benchmark.png")
+    plt.close(fig)
+
+
+def main():
+    plot_ablation_accuracy()
+    plot_training_curves()
+    plot_vllm_benchmark()
+    print(f"[Charts] Generated figures in {FIG_DIR}")
+
+
+if __name__ == "__main__":
+    main()

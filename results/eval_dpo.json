@@ -1,0 +1,42 @@
+{
+  "tag": "dpo",
+  "model_path": "checkpoints/qwen7b_dpo_merged",
+  "dtype": "bfloat16",
+  "quantization": null,
+  "benchmarks": {
+    "gsm8k": {
+      "dataset": "gsm8k",
+      "num_samples": 1319,
+      "correct": 1087,
+      "accuracy": 0.8241,
+      "accuracy_pct": 82.41,
+      "format_adherence_pct": 99.39,
+      "avg_output_tokens": 125.3,
+      "elapsed_sec": 41.25,
+      "throughput_tok_s": 4007.9,
+      "error_breakdown": {
+        "wrong_answer": 229,
+        "truncated": 3,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/dpo_gsm8k_badcases.jsonl"
+    },
+    "math500": {
+      "dataset": "math500",
+      "num_samples": 500,
+      "correct": 220,
+      "accuracy": 0.44,
+      "accuracy_pct": 44.0,
+      "format_adherence_pct": 93.6,
+      "avg_output_tokens": 256.7,
+      "elapsed_sec": 32.04,
+      "throughput_tok_s": 4006.2,
+      "error_breakdown": {
+        "wrong_answer": 248,
+        "truncated": 32,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/dpo_math500_badcases.jsonl"
+    }
+  }
+}

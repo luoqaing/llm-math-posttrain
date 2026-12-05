@@ -1,0 +1,42 @@
+{
+  "tag": "sft",
+  "model_path": "checkpoints/qwen7b_sft_merged",
+  "dtype": "bfloat16",
+  "quantization": null,
+  "benchmarks": {
+    "gsm8k": {
+      "dataset": "gsm8k",
+      "num_samples": 1319,
+      "correct": 1085,
+      "accuracy": 0.8226,
+      "accuracy_pct": 82.26,
+      "format_adherence_pct": 99.47,
+      "avg_output_tokens": 127.4,
+      "elapsed_sec": 41.56,
+      "throughput_tok_s": 4044.8,
+      "error_breakdown": {
+        "wrong_answer": 231,
+        "truncated": 3,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/sft_gsm8k_badcases.jsonl"
+    },
+    "math500": {
+      "dataset": "math500",
+      "num_samples": 500,
+      "correct": 230,
+      "accuracy": 0.46,
+      "accuracy_pct": 46.0,
+      "format_adherence_pct": 93.0,
+      "avg_output_tokens": 267.8,
+      "elapsed_sec": 33.53,
+      "throughput_tok_s": 3993.3,
+      "error_breakdown": {
+        "wrong_answer": 234,
+        "truncated": 36,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/sft_math500_badcases.jsonl"
+    }
+  }
+}

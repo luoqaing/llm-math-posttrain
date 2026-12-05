@@ -1,0 +1,42 @@
+{
+  "tag": "awq",
+  "model_path": "checkpoints/qwen7b_best_awq4",
+  "dtype": "auto",
+  "quantization": null,
+  "benchmarks": {
+    "gsm8k": {
+      "dataset": "gsm8k",
+      "num_samples": 1319,
+      "correct": 1052,
+      "accuracy": 0.7976,
+      "accuracy_pct": 79.76,
+      "format_adherence_pct": 98.86,
+      "avg_output_tokens": 130.0,
+      "elapsed_sec": 38.39,
+      "throughput_tok_s": 4466.7,
+      "error_breakdown": {
+        "wrong_answer": 262,
+        "truncated": 5,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/awq_gsm8k_badcases.jsonl"
+    },
+    "math500": {
+      "dataset": "math500",
+      "num_samples": 500,
+      "correct": 209,
+      "accuracy": 0.418,
+      "accuracy_pct": 41.8,
+      "format_adherence_pct": 88.4,
+      "avg_output_tokens": 288.2,
+      "elapsed_sec": 26.61,
+      "throughput_tok_s": 5416.6,
+      "error_breakdown": {
+        "wrong_answer": 240,
+        "truncated": 51,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/awq_math500_badcases.jsonl"
+    }
+  }
+}
