@@ -190,10 +190,82 @@ def plot_vllm_benchmark():
     plt.close(fig)
 
 
+def plot_v1_vs_v2_upgrade():
+    v1_base = load_json(RESULTS_DIR / "eval_base.json")
+    v2_base = load_json(RESULTS_DIR / "v2_eval_base_2048.json")
+    v1_sft = load_json(RESULTS_DIR / "eval_sft.json")
+    v2_sft = load_json(RESULTS_DIR / "v2_eval_sft.json")
+    v2_grpo = load_json(RESULTS_DIR / "v2_eval_grpo_dapo.json")
+    v2_sft_4k = load_json(RESULTS_DIR / "v2_eval_sft_4096.json")
+    v1_gh = load_json(RESULTS_DIR / "grpo_history.json")
+    v2_gh = load_json(RESULTS_DIR / "v2_grpo_dapo_history.json")
+
+    if not (v2_base and v2_sft and v2_sft_4k):
+        return
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=160)
+
+    # Panel 1: MATH-500 Breakthrough & Test-Time Compute Scaling
+    ax = axes[0]
+    items = [
+        ("Base\n@768", v1_base["benchmarks"]["math500"]["accuracy_pct"], "#94A3B8"),
+        ("Base\n@2048", v2_base["benchmarks"]["math500"]["accuracy_pct"], "#64748B"),
+        ("v1 SFT\n(Short-CoT)", v1_sft["benchmarks"]["math500"]["accuracy_pct"], "#F59E0B"),
+        ("v2 SFT\n@2048", v2_sft["benchmarks"]["math500"]["accuracy_pct"], "#2563EB"),
+        ("v2 DAPO-GRPO\n@2048", v2_grpo["benchmarks"]["math500"]["accuracy_pct"], "#7C3AED"),
+        ("v2 SFT\n@4096 (TTC)", v2_sft_4k["benchmarks"]["math500"]["accuracy_pct"], "#10B981"),
+    ]
+    labels = [x[0] for x in items]
+    vals = [x[1] for x in items]
+    colors = [x[2] for x in items]
+    x = np.arange(len(labels))
+    bars = ax.bar(x, vals, width=0.58, color=colors)
+    for bar, v in zip(bars, vals):
+        ax.annotate(
+            f"{v:.1f}%",
+            xy=(bar.get_x() + bar.get_width() / 2, v),
+            xytext=(0, 4),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=9.5,
+            fontweight="bold",
+        )
+    ax.set_ylabel("MATH-500 Accuracy (%)", fontsize=10.5)
+    ax.set_title("v1 vs v2 MATH-500 Breakthrough & Test-Time Scaling (+13.4%)", fontsize=11.5, fontweight="bold")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=9)
+    ax.set_ylim(0, 70)
+
+    # Panel 2: DAPO Boundary Filtering Effect on GRPO frac_reward_zero_std
+    ax = axes[1]
+    if v1_gh and v2_gh:
+        s1 = [r["step"] for r in v1_gh["log_history"] if "frac_reward_zero_std" in r]
+        z1 = [r["frac_reward_zero_std"] for r in v1_gh["log_history"] if "frac_reward_zero_std" in r]
+        s2 = [r["step"] for r in v2_gh["log_history"] if "frac_reward_zero_std" in r]
+        z2 = [r["frac_reward_zero_std"] for r in v2_gh["log_history"] if "frac_reward_zero_std" in r]
+        m1 = float(np.mean(z1))
+        m2 = float(np.mean(z2))
+        ax.plot(s1, z1, marker="o", lw=2, color="#EF4444", label=f"v1 Unfiltered GRPO (mean={m1:.3f})")
+        ax.plot(s2, z2, marker="s", lw=2, color="#10B981", label=f"v2 DAPO-Filtered GRPO (mean={m2:.3f}, -38%)")
+        ax.axhline(m1, color="#EF4444", ls="--", alpha=0.5)
+        ax.axhline(m2, color="#10B981", ls="--", alpha=0.5)
+    ax.set_title("DAPO Boundary Filtering: Zero-Variance Group Ratio (Lower is Better)", fontsize=11.5, fontweight="bold")
+    ax.set_xlabel("GRPO Training Step")
+    ax.set_ylabel("frac_reward_zero_std")
+    ax.set_ylim(0, 0.9)
+    ax.legend(frameon=True, loc="upper right")
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "v1_vs_v2_upgrade.png")
+    plt.close(fig)
+
+
 def main():
     plot_ablation_accuracy()
     plot_training_curves()
     plot_vllm_benchmark()
+    plot_v1_vs_v2_upgrade()
     print(f"[Charts] Generated figures in {FIG_DIR}")
 
 

@@ -1,0 +1,42 @@
+{
+  "tag": "v2_sft",
+  "model_path": "checkpoints/v2_sft_merged",
+  "dtype": "bfloat16",
+  "quantization": null,
+  "benchmarks": {
+    "gsm8k": {
+      "dataset": "gsm8k",
+      "num_samples": 1319,
+      "correct": 1045,
+      "accuracy": 0.7923,
+      "accuracy_pct": 79.23,
+      "format_adherence_pct": 99.7,
+      "avg_output_tokens": 124.6,
+      "elapsed_sec": 64.17,
+      "throughput_tok_s": 2562.0,
+      "error_breakdown": {
+        "wrong_answer": 271,
+        "truncated": 3,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/v2_sft_gsm8k_badcases.jsonl"
+    },
+    "math500": {
+      "dataset": "math500",
+      "num_samples": 500,
+      "correct": 287,
+      "accuracy": 0.574,
+      "accuracy_pct": 57.4,
+      "format_adherence_pct": 61.6,
+      "avg_output_tokens": 1388.3,
+      "elapsed_sec": 293.73,
+      "throughput_tok_s": 2363.1,
+      "error_breakdown": {
+        "wrong_answer": 43,
+        "truncated": 170,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/v2_sft_math500_badcases.jsonl"
+    }
+  }
+}

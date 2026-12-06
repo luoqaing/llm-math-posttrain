@@ -1,0 +1,15 @@
+{
+  "total_candidates": 1500,
+  "num_samples": 4,
+  "correct_count_histogram": {
+    "0": 497,
+    "1": 253,
+    "2": 231,
+    "3": 217,
+    "4": 302
+  },
+  "dropped_all_wrong_zero_var": 497,
+  "dropped_all_correct_zero_var": 302,
+  "kept_boundary_prompts": 701,
+  "kept_ratio_pct": 46.73
+}

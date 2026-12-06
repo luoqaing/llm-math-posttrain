@@ -1,0 +1,42 @@
+{
+  "tag": "v2_base_2048",
+  "model_path": "models/Qwen2.5-7B",
+  "dtype": "bfloat16",
+  "quantization": null,
+  "benchmarks": {
+    "gsm8k": {
+      "dataset": "gsm8k",
+      "num_samples": 1319,
+      "correct": 989,
+      "accuracy": 0.7498,
+      "accuracy_pct": 74.98,
+      "format_adherence_pct": 99.55,
+      "avg_output_tokens": 169.9,
+      "elapsed_sec": 73.21,
+      "throughput_tok_s": 3060.2,
+      "error_breakdown": {
+        "wrong_answer": 328,
+        "truncated": 2,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/v2_base_2048_gsm8k_badcases.jsonl"
+    },
+    "math500": {
+      "dataset": "math500",
+      "num_samples": 500,
+      "correct": 238,
+      "accuracy": 0.476,
+      "accuracy_pct": 47.6,
+      "format_adherence_pct": 94.2,
+      "avg_output_tokens": 442.8,
+      "elapsed_sec": 77.23,
+      "throughput_tok_s": 2866.8,
+      "error_breakdown": {
+        "wrong_answer": 239,
+        "truncated": 23,
+        "parse_failure": 0
+      },
+      "badcase_file": "results/badcases/v2_base_2048_math500_badcases.jsonl"
+    }
+  }
+}

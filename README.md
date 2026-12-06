@@ -22,7 +22,24 @@
 
 ![Ablation Accuracy](results/figures/ablation_accuracy.png)
 
-### 2. vLLM 在线推理压测对比（BF16 vs AWQ 4-bit，单卡 RTX 4090）
+### 2. v2 迭代突破：DeepSeek-R1 长思维链蒸馏（OpenR1-Math）+ DAPO 零方差过滤 GRPO
+
+针对 v1 中 MATH-500 竞赛难题未显著涨点以及 GRPO 零方差组比例过高（`frac_reward_zero_std = 0.553`）的诊断，我们在 v2 实施了三项定向升级：
+1. **长思维链蒸馏数据**：从 `open-r1/OpenR1-Math-220k` 筛选并防污染去重出 4,500 条经 Math-Verify 校验的 DeepSeek-R1 长推理链（均长 **4,377 字符**，约为 v1 的 10 倍）混合 1,500 条 GSM8K，开启 `max_seq_length=2560` 做 QLoRA SFT。
+2. **DAPO 边界难度过滤**：对 1,500 道独立难题做 `n=4` 在线采样，剔除 497 道全错与 302 道全对的零方差题（合计 **53.27%**），仅保留 **701 道边界题（1~3/4 对）** 训练 100 步 `max_completion_length=1536` GRPO，将训练期零方差组比例均值由 `0.553` 压降至 **`0.343`（-38.0%）**。
+3. **Test-Time Compute Scaling 验证**：将 MATH-500 推理预算从 `2048` 放宽至 `4096 tokens`，准确率进一步跃升至 **`59.40%`**（297/500）。
+
+| 实验版本与阶段 | 评测预算 | GSM8K Acc (1,319题) | MATH-500 Acc (500题) | 较 Base 提升 (MATH-500) | 较 v1 SFT 提升 (MATH-500) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Base (`Qwen2.5-7B`) | `max_tokens=2048` | 74.98% | 47.60% (238/500) | — | — |
+| v1 短 CoT SFT (MetaMathQA) | `max_tokens=768` | **82.26%** | 46.00% (230/500) | -1.60% | — |
+| **v2 长 CoT SFT (OpenR1-Math)** | `max_tokens=2048` | 79.23% (格式率 99.7%) | **57.40% (287/500)** | **+9.80%** | **+11.40%** |
+| **v2 DAPO-GRPO (100步)** | `max_tokens=2048` | 79.83% (+0.60% vs v2 SFT) | 56.20% (281/500) | +8.60% | +10.20% |
+| **v2 长 CoT SFT (TTC 扩展)** | **`max_tokens=4096`** | — | **59.40% (297/500)** | **+11.80%** | **+13.40%** |
+
+![v1 vs v2 Upgrade](results/figures/v1_vs_v2_upgrade.png)
+
+### 3. vLLM 在线推理压测对比（BF16 vs AWQ 4-bit，单卡 RTX 4090）
 
 * **模型磁盘体积**：`14.2 GB` → **`5.2 GB`（2.73× 压缩，-63.4%）**
 * **vLLM 权重显存占用**：`14.32 GiB` → **`5.31 GiB`（-62.9%，单卡额外释放 9.01 GiB 给 KV Cache）**
@@ -36,7 +53,7 @@
 
 ![vLLM Serving Benchmark](results/figures/vllm_benchmark.png)
 
-### 3. 训练过程监控曲线（SFT / DPO / GRPO）
+### 4. 训练过程监控曲线（SFT / DPO / GRPO）
 
 ![Training Curves](results/figures/training_curves.png)
 
@@ -47,16 +64,20 @@
 ```text
 llm-math-posttrain/
 ├── configs/
-│   ├── sft_qwen7b.yaml           # QLoRA SFT 超参配置 (NF4, r=32, alpha=64, cosine LR)
-│   ├── dpo_qwen7b.yaml           # On-Policy DPO 超参配置 (beta=0.1, ref_model=None 共享基座)
-│   └── grpo_qwen7b.yaml          # GRPO 可验证奖励强化学习配置 (G=4, beta=0.04)
+│   ├── sft_qwen7b.yaml           # v1 QLoRA SFT 超参配置 (NF4, r=32, alpha=64, cosine LR)
+│   ├── dpo_qwen7b.yaml           # v1 On-Policy DPO 超参配置 (beta=0.1, ref_model=None)
+│   ├── grpo_qwen7b.yaml          # v1 GRPO 可验证奖励强化学习配置 (G=4, beta=0.04)
+│   ├── v2_sft_longcot.yaml       # v2 DeepSeek-R1 长思维链 SFT 配置 (max_seq_length=2560)
+│   └── v2_grpo_dapo.yaml         # v2 DAPO 边界过滤 GRPO 配置 (max_completion_length=1536)
 ├── src/
 │   ├── utils/
 │   │   ├── prompts.py            # 统一 <think>...</think><answer>#### ...</answer> 格式模板
 │   │   └── math_grader.py        # 答案提取 + SymPy 符号等价性验证器
 │   ├── data/
-│   │   ├── build_sft_data.py     # 规则清洗 + SymPy 校验 + 测试集防污染 + MinHash LSH 去重
-│   │   ├── build_dpo_data.py     # 基于 SFT 模型 vLLM 在线采样的 On-Policy 错题偏好对挖掘
+│   │   ├── build_sft_data.py     # v1 规则清洗 + SymPy 校验 + 测试集防污染 + MinHash LSH 去重
+│   │   ├── build_dpo_data.py     # v1 基于 SFT 模型 vLLM 在线采样的 On-Policy 错题偏好对挖掘
+│   │   ├── build_v2_data.py      # v2 OpenR1-Math DeepSeek-R1 长思维链流式筛选与防污染去重
+│   │   ├── mine_dapo_prompts.py  # v2 DAPO 边界难度过滤器（剔除 0/4 与 4/4 零方差题）
 │   │   └── distill_teacher.py    # 兼容 OpenAI API 的强模型异步知识蒸馏脚本（可扩展）
 │   ├── train/
 │   │   ├── train_sft.py          # Stage 1 QLoRA SFT (TRL SFTTrainer, completion-only loss)

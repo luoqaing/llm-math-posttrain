@@ -1,0 +1,32 @@
+model_name: checkpoints/v2_sft_merged
+train_file: data/v2_dapo_grpo_prompts.jsonl
+output_dir: checkpoints/v2_grpo_dapo_lora
+
+# QLoRA settings
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+
+# DAPO-filtered Long-CoT GRPO hyperparameters (single RTX 4090 24GB)
+max_steps: 100
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+num_generations: 4
+max_prompt_length: 512
+max_completion_length: 1536
+learning_rate: 1.5e-5
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+beta: 0.02
+temperature: 0.8
+logging_steps: 5
+save_steps: 50
+seed: 42

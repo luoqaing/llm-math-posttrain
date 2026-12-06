@@ -1,0 +1,18 @@
+{
+  "openr1_scanned": 30000,
+  "openr1_no_verified_in_budget": 23651,
+  "dropped_contaminated": 1,
+  "dropped_exact_dup": 1,
+  "dropped_minhash_dup": 66,
+  "dropped_answer_check": 0,
+  "openr1_kept": 6273,
+  "gsm8k_kept": 1600,
+  "splits": {
+    "v2_sft_train": 6000,
+    "v2_sft_train_openr1_count": 4500,
+    "v2_sft_train_gsm8k_count": 1500,
+    "v2_sft_val": 300,
+    "v2_rl_candidates": 1500,
+    "avg_openr1_reasoning_chars": 4377.1
+  }
+}
